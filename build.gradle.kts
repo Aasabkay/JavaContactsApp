@@ -13,11 +13,14 @@ repositories {
 
 javafx {
     version = "21.0.2"
-    modules = listOf("javafx.controls")
+    modules("javafx.controls", "javafx.fxml")
 }
 
 application {
     mainClass.set("org.example.gui.Main")
+    applicationDefaultJvmArgs = listOf(
+        "--enable-native-access=ALL-UNNAMED"
+    )
 }
 
 dependencies {
@@ -40,4 +43,11 @@ tasks.withType<Test> {
 
 tasks.withType<JavaExec> {
     jvmArgs("-Dfile.encoding=UTF-8")
+}
+tasks.withType<JavaExec> {
+    jvmArgs(
+        "--enable-native-access=ALL-UNNAMED",
+        "--add-opens=java.base/java.lang=ALL-UNNAMED",
+        "-Dsun.misc.unsafe.warn=false"
+    )
 }

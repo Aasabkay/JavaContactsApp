@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<AnchorPane prefHeight="400.0" prefWidth="600.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.gui.DialogController">
+   <children>
+      <ChoiceBox layoutX="46.0" layoutY="69.0" prefWidth="150.0" />
+      <TextField layoutX="46.0" layoutY="128.0" />
+      <Button layoutX="121.0" layoutY="306.0" onAction="#onBackClick" text="отмена" />
+      <Button layoutX="24.0" layoutY="306.0" onAction="#onSaveClick" text="save" />
+      <Button layoutX="507.0" layoutY="306.0" onAction="#onExitClick" text="Exit" />
+      <Label layoutX="196.0" layoutY="21.0" prefHeight="39.0" prefWidth="161.0" text="Label" textAlignment="CENTER" />
+   </children>
+</AnchorPane>
