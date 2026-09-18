@@ -28,7 +28,17 @@ public class Contact{
     public String getOrganization() {
         return organization;
     }
+    public String getType() {
+        return "Обычный";
+    }
 
+    public String getPosition() {
+        return "";
+    }
+
+    public String getCorpPhone() {
+        return "";
+    }
     @Override
     public String toString() {
         return String.format("%s\n{name: %s,\nphone: %s,\nemail: %s,\norganization: %s,\n%s}",

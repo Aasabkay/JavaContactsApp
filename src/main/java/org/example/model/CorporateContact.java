@@ -34,7 +34,11 @@ public class CorporateContact extends Contact implements Editable {
         return errors;
     }
     @Override
-    public String typeName() {
+    public String getCorpPhone() {
+        return corp_phone;
+    }
+    @Override
+    public String getType() {
         return "CorporateContact type";
     }
     @Override

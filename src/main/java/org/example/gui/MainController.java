@@ -5,8 +5,10 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
+import javafx.scene.Scene;
 import javafx.scene.control.Alert;
 import javafx.stage.FileChooser;
+import javafx.stage.Modality;
 import javafx.stage.Stage;
 
 import java.io.File;
@@ -18,13 +20,11 @@ import java.util.Objects;
 import org.example.io.CSVLoader;
 import org.example.model.Contact;
 
-import javax.swing.*;
-
-
 public class MainController {
     private List<Contact> contacts = new ArrayList<>();
+
     @FXML
-    protected void onLoadDataClick(ActionEvent event) throws IOException {
+    protected void onLoadDataClick(ActionEvent event) {
         FileChooser fileChooser = new FileChooser();
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         File selectedFile = fileChooser.showOpenDialog(stage);
@@ -35,12 +35,12 @@ public class MainController {
 
         try {
             CSVLoader loader = new CSVLoader();
-            this.contacts = loader.load(selectedFile.toPath());;
+            this.contacts = loader.load(selectedFile.toPath());
+
 
         } catch (IOException e) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Ошибка");
-            alert.setHeaderText("Не удалось прочитать файл");
             alert.setContentText(e.getMessage());
             alert.showAndWait();
         }
@@ -52,18 +52,43 @@ public class MainController {
                 Objects.requireNonNull(getClass().getResource("/org/example/gui/data-view.fxml"))
         );
         Parent dataScreen = loader.load();
+
         DataController dataController = loader.getController();
-        dataController.initialize(this.contacts);
+        dataController.setContacts(this.contacts);
 
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.getScene().setRoot(dataScreen);
     }
 
     @FXML
-    protected void onEditClick(ActionEvent event) throws IOException {
-        Parent nextScreen = FXMLLoader.load(getClass().getResource("/org/example/gui/contact-dialog.fxml"));
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.getScene().setRoot(nextScreen);
+    protected void onAddContactClick(ActionEvent event) {
+        try {
+            FXMLLoader loader = new FXMLLoader(
+                    getClass().getResource("/org/example/gui/contact-dialog.fxml")
+            );
+            Parent root = loader.load();
+
+            Stage dialogStage = new Stage();
+            dialogStage.setTitle("Добавление контакта");
+            dialogStage.initModality(Modality.APPLICATION_MODAL);
+
+            Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            dialogStage.initOwner(mainStage);
+            dialogStage.setScene(new Scene(root));
+
+            dialogStage.showAndWait();
+
+            DialogController dialogController = loader.getController();
+            Contact newContact = dialogController.getCreatedContact();
+            if (newContact != null) {
+                this.contacts.add(newContact);
+            }
+
+        } catch (IOException e) {
+            Alert alert = new Alert(Alert.AlertType.ERROR);
+            alert.setTitle("Ошибка");
+            alert.showAndWait();
+        }
     }
 
     @FXML

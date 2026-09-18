@@ -3,15 +3,32 @@
 <?import javafx.geometry.*?>
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
 
 <VBox alignment="CENTER" spacing="15.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.gui.MainController">
     <padding>
         <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
     </padding>
 
-    <Label style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Система управления контактами" />
-   <Button onAction="#onViewDataClick" text="Просмотр контактов" />
-    <Button onAction="#onLoadDataClick" text="Загрузить CSV" />
-   <Button onAction="#onEditClick" text="Добавить контакт" />
-    <Button onAction="#onExitClick" text="Выход" />
+    <Label style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Система управления контактами">
+      <font>
+         <Font size="26.0" />
+      </font></Label>
+   <Button onAction="#onViewDataClick" text="Просмотр контактов">
+      <font>
+         <Font size="26.0" />
+      </font></Button>
+    <Button onAction="#onLoadDataClick" text="Загрузить CSV">
+      <font>
+         <Font size="26.0" />
+      </font></Button>
+   <Button onAction="#onAddContactClick" text="добавить контакт">
+      <font>
+         <Font size="26.0" />
+      </font>
+   </Button>
+    <Button onAction="#onExitClick" text="Выход">
+      <font>
+         <Font size="26.0" />
+      </font></Button>
 </VBox>

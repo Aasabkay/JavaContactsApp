@@ -3,23 +3,27 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<AnchorPane prefHeight="405.0" prefWidth="342.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.gui.DataController">
+<AnchorPane prefHeight="405.0" prefWidth="947.0" xmlns="http://javafx.com/javafx/17.0.12" xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.example.gui.DataController">
    <children>
    
           <Label style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Second viev" />
       <TextField layoutY="25.0" />
       <Label layoutY="52.0" text="Label" />
-      <TableView fx:id="contactsTable" layoutX="5.0" layoutY="70.0" prefHeight="200.0" prefWidth="575.0">
+      <TableView fx:id="contactsTable" layoutX="5.0" layoutY="76.0" prefHeight="194.0" prefWidth="915.0">
         <columns>
-          <TableColumn fx:id="nameColumn" prefWidth="137.0" text="name" />
-          <TableColumn fx:id="phoneColumn" minWidth="0.0" prefWidth="123.0" text="phone" />
+          <TableColumn fx:id="nameColumn" prefWidth="119.0" text="name" />
+          <TableColumn fx:id="phoneColumn" minWidth="0.0" prefWidth="141.0" text="phone" />
             <TableColumn fx:id="emailColumn" prefWidth="113.0" text="email" />
-            <TableColumn fx:id="organizationColumn" prefWidth="201.0" text="organization" />
+            <TableColumn fx:id="organizationColumn" prefWidth="155.0" text="organization" />
+            <TableColumn fx:id="positionColumn" prefWidth="102.0" text="position" />
+            <TableColumn fx:id="corpPhoneColumn" prefWidth="128.0" text="corpPhone" />
+            <TableColumn fx:id="typeColumn" prefWidth="156.0" text="type" />
         </columns>
       </TableView>
       <Button layoutX="39.0" layoutY="284.0" onAction="#onEditClick" text="edit" />
-      <Button layoutX="139.0" layoutY="284.0" onAction="#onSaveClick" text="save" />
+      <Button layoutX="209.0" layoutY="284.0" onAction="#onSaveClick" text="save" />
        <Button layoutX="36.0" layoutY="332.0" onAction="#onBackClick" text="Back" />
        <Button layoutX="488.0" layoutY="284.0" onAction="#onExitClick" text="Exit" />
+      <Button layoutX="99.0" layoutY="284.0" onAction="#onAddClick" text="Add contact" />
    </children>
 </AnchorPane>

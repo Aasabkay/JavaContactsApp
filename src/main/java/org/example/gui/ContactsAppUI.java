@@ -9,10 +9,9 @@ public class ContactsAppUI extends Application {
 
     @Override
     public void start(Stage primaryStage) throws Exception {
-        // Ищет main-view.fxml по аналогичному пути (org/example/gui/) в папке resources
         FXMLLoader fxmlLoader = new FXMLLoader(ContactsAppUI.class.getResource("main-view.fxml"));
 
-        Scene scene = new Scene(fxmlLoader.load(), 400, 300);
+        Scene scene = new Scene(fxmlLoader.load(), 1200, 800);
         primaryStage.setTitle("Java Contacts App");
         primaryStage.setScene(scene);
         primaryStage.show();
