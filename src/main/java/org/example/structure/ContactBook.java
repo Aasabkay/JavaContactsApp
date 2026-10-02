@@ -2,12 +2,15 @@ package org.example.structure;
 
 import org.example.model.Contact;
 
-import java.util.List;
-
 public interface ContactBook {
-    void insertion(String word, Contact contact);
-    Contact Search(String word);
-    boolean Delete(String word);
-    void autocomplete(String pref);
+    void add(Contact contact);
+    Contact findByName(String name);
+    boolean removeByName(String name);
     int size();
+
+    Contact[] autocomplete(String prefix);
+
+    int countByPrefix(String prefix);
+
+    void clear();
 }

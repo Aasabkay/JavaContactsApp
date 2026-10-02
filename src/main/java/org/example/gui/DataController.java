@@ -5,24 +5,25 @@ import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
-import javafx.scene.Scene;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.cell.PropertyValueFactory;
 import javafx.stage.FileChooser;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
 import org.example.io.CSVWriter;
 import org.example.model.Contact;
 import org.example.model.Editable;
+import org.example.structure.Tree;
 
 import java.io.File;
 import java.io.IOException;
-import java.util.List;
 
 public class DataController {
+
+    private final Tree contacts = ContactStorage.contacts();
 
     @FXML private TableView<Contact> contactsTable;
 
@@ -34,9 +35,16 @@ public class DataController {
     @FXML private TableColumn<Contact, String> positionColumn;
     @FXML private TableColumn<Contact, String> corpPhoneColumn;
 
+    @FXML private Button editButton;
+
     @FXML
     public void initialize() {
         contactsTable.setPlaceholder(new Label("Контакты не загружены"));
+
+        editButton.setDisable(true);
+        contactsTable.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldValue, newValue) -> editButton.setDisable(!(newValue instanceof Editable))
+        );
 
         typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
         nameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
@@ -45,39 +53,23 @@ public class DataController {
         organizationColumn.setCellValueFactory(new PropertyValueFactory<>("organization"));
         positionColumn.setCellValueFactory(new PropertyValueFactory<>("position"));
         corpPhoneColumn.setCellValueFactory(new PropertyValueFactory<>("corpPhone"));
+
+        refresh();
     }
 
-    public void setContacts(List<Contact> contacts) {
-        if (contacts != null) {
-            contactsTable.getItems().setAll(contacts);
-        }
+    private void refresh() {
+        contactsTable.getItems().setAll(contacts.autocomplete(""));
     }
 
     @FXML
     protected void onAddClick(ActionEvent event) {
         try {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/org/example/gui/contact-dialog.fxml")
-            );
-            Parent root = loader.load();
-
-            Stage dialogStage = new Stage();
-            dialogStage.setTitle("Добавление контакта");
-            dialogStage.initModality(Modality.APPLICATION_MODAL);
-
             Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            dialogStage.initOwner(mainStage);
-            dialogStage.setScene(new Scene(root));
-
-            dialogStage.showAndWait();
-
-            DialogController dialogController = loader.getController();
-            Contact newContact = dialogController.getCreatedContact();
-
+            Contact newContact = ContactDialog.show(mainStage, "Добавление контакта", null);
             if (newContact != null) {
-                contactsTable.getItems().add(newContact);
+                contacts.add(newContact);
+                refresh();
             }
-
         } catch (IOException e) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Ошибка");
@@ -109,32 +101,13 @@ public class DataController {
         }
 
         try {
-            FXMLLoader loader = new FXMLLoader(
-                    getClass().getResource("/org/example/gui/contact-dialog.fxml")
-            );
-            Parent root = loader.load();
-
-            DialogController dialogController = loader.getController();
-            dialogController.setContact(selectedContact);
-
-            Stage dialogStage = new Stage();
-            dialogStage.setTitle("Редактирование контакта");
-            dialogStage.initModality(Modality.APPLICATION_MODAL);
-
             Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            dialogStage.initOwner(mainStage);
-            dialogStage.setScene(new Scene(root));
-
-            dialogStage.showAndWait();
-
-            Contact updatedContact = dialogController.getCreatedContact();
+            Contact updatedContact = ContactDialog.show(mainStage, "Редактирование контакта", selectedContact);
             if (updatedContact != null) {
-                int index = contactsTable.getItems().indexOf(selectedContact);
-                if (index != -1) {
-                    contactsTable.getItems().set(index, updatedContact);
-                }
+                contacts.removeByName(selectedContact.getName());
+                contacts.add(updatedContact);
+                refresh();
             }
-
         } catch (IOException e) {
             Alert alert = new Alert(Alert.AlertType.ERROR);
             alert.setTitle("Ошибка");

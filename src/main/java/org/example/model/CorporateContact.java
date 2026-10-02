@@ -31,6 +31,9 @@ public class CorporateContact extends Contact implements Editable {
         if (position == null || position.isBlank()) {
             errors.add("Должность не может быть пустой");
         }
+        if (corp_phone != null && !corp_phone.chars().allMatch(Character::isDigit)) {
+            errors.add("Внутренний номер должен содержать только цифры");
+        }
         return errors;
     }
     @Override
@@ -39,7 +42,7 @@ public class CorporateContact extends Contact implements Editable {
     }
     @Override
     public String getType() {
-        return "CorporateContact type";
+        return "Корпоративный";
     }
     @Override
     public String extraInfo() {

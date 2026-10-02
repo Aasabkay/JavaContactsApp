@@ -18,11 +18,15 @@
       <font>
          <Font size="26.0" />
       </font></Button>
+   <Button onAction="#onTreeClick" text="Префиксное дерево">
+      <font>
+         <Font size="26.0" />
+      </font></Button>
     <Button onAction="#onLoadDataClick" text="Загрузить CSV">
       <font>
          <Font size="26.0" />
       </font></Button>
-   <Button onAction="#onAddContactClick" text="добавить контакт">
+   <Button onAction="#onAddContactClick" text="Добавить контакт">
       <font>
          <Font size="26.0" />
       </font>

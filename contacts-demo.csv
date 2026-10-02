@@ -1,0 +1,10 @@
+type;name;phone;email;organization;position;corp_phone
+contact;Иванов Иван;+7 913 123-45-67;ivanov@mail.ru;НГТУ;;
+contact;Смирнова Ольга;+7 923 555-12-34;smirnova@gmail.com;;;
+corporate;Петров Алексей;+7 913 777-88-99;petrov@vector.ru;ООО Вектор;Менеджер;1042
+corporate;Кузнецова Мария;+7 383 222-33-44;kuznetsova@sibsoft.ru;ООО СибСофт;Инженер;215
+emergency;Служба спасения;112;;МЧС России;;
+emergency;Скорая помощь;103;;;;
+это;битая строка
+corporate;Сидоров Павел;+7 999 000-11-22;sidorov@corp.ru;АО Альфа
+;;+7 900 000-00-00;noname@mail.ru;;;

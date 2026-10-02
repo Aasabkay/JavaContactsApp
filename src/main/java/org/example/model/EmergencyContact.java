@@ -7,6 +7,6 @@ public class EmergencyContact extends Contact {
 
     @Override
     public String getType() {
-        return "Emergency Contact type(read-only)";
+        return "Аварийный (только чтение)";
     }
 }

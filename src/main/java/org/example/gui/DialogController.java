@@ -3,18 +3,18 @@ package org.example.gui;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
-import javafx.scene.control.ChoiceBox;
+import javafx.scene.control.Alert;
 import javafx.scene.control.TextField;
 import javafx.stage.Stage;
 import org.example.model.Contact;
 import org.example.model.CorporateContact;
 
+import java.util.List;
+
 public class DialogController {
 
     private Contact createdContact;
-    private Contact editingContact;
 
-    @FXML private ChoiceBox<String> typeChoiceBox;
     @FXML private TextField nameField;
     @FXML private TextField phoneField;
     @FXML private TextField emailField;
@@ -23,71 +23,54 @@ public class DialogController {
     @FXML private TextField corpPhoneField;
 
     @FXML
-    protected void initialize() {
-        typeChoiceBox.getItems().addAll("Обычный", "Корпоративный");
-        typeChoiceBox.setValue("Обычный");
-        positionField.setDisable(true);
-        corpPhoneField.setDisable(true);
-
-        typeChoiceBox.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, newValue) -> {
-            boolean isCorporate = "Корпоративный".equals(newValue);
-
-            positionField.setDisable(!isCorporate);
-            corpPhoneField.setDisable(!isCorporate);
-
-            if (!isCorporate) {
-                positionField.clear();
-                corpPhoneField.clear();
-            }
-        });
-    }
-
-    @FXML
     protected void onSaveClick(ActionEvent event) {
-        String name = nameField.getText();
-        String phone = phoneField.getText();
-        String email = emailField.getText();
-        String org = orgField.getText();
+        CorporateContact contact = new CorporateContact(
+                nameField.getText().trim(),
+                phoneField.getText().trim(),
+                emailField.getText().trim(),
+                orgField.getText().trim(),
+                positionField.getText().trim(),
+                corpPhoneField.getText().trim()
+        );
 
-        if ("Корпоративный".equals(typeChoiceBox.getValue())) {
-            this.createdContact = new CorporateContact(
-                    name, phone, email, org,
-                    positionField.getText(),
-                    corpPhoneField.getText()
-            );
-        } else {
-            this.createdContact = new Contact(name, phone, email, org);
+        List<String> errors = contact.validate();
+        if (!errors.isEmpty()) {
+            Alert alert = new Alert(Alert.AlertType.WARNING);
+            alert.setTitle("Некорректные данные");
+            alert.setHeaderText("Обнаружены ошибки:");
+            alert.setContentText("• " + String.join("\n• ", errors));
+            alert.showAndWait();
+            return;
         }
 
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.close();
+        this.createdContact = contact;
+        closeWindow(event);
     }
 
     @FXML
     protected void onCancelClick(ActionEvent event) {
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.close();
+        closeWindow(event);
     }
 
     public void setContact(Contact contact) {
-        this.editingContact = contact;
-        if (contact == null) return;
-
-        nameField.setText(contact.getName());
-        phoneField.setText(contact.getPhone());
-        emailField.setText(contact.getEmail());
-        orgField.setText(contact.getOrganization());
-
-        if (contact instanceof CorporateContact cc) {
-            typeChoiceBox.setValue("Корпоративный");
-            positionField.setText(cc.getPosition());
-            corpPhoneField.setText(cc.getCorp_phone());
-        } else {
-            typeChoiceBox.setValue("Обычный");
+        if (!(contact instanceof CorporateContact cc)) {
+            return;
         }
+
+        nameField.setText(cc.getName());
+        phoneField.setText(cc.getPhone());
+        emailField.setText(cc.getEmail());
+        orgField.setText(cc.getOrganization());
+        positionField.setText(cc.getPosition());
+        corpPhoneField.setText(cc.getCorp_phone());
     }
 
     public Contact getCreatedContact() {
         return createdContact;
+    }
+
+    private void closeWindow(ActionEvent event) {
+        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+        stage.close();
     }
 }

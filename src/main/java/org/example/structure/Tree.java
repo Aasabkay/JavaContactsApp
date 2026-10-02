@@ -13,9 +13,41 @@ public class Tree implements ContactBook {
 
     private Node root = new Node();
     private int count = 0;
+    private String lastPath = "";
 
-    public void insertion(String word, Contact contact) {
-        if (word == null || word.isEmpty() || contact == null) {
+    public synchronized String getLastPath() {
+        return lastPath;
+    }
+
+    public synchronized NodeView snapshot() {
+        return snapshotOf(root, "", "");
+    }
+
+    private NodeView snapshotOf(Node node, String letter, String path) {
+        NodeView[] children = new NodeView[node.value.length];
+
+        for (int i = 0; i < node.value.length; i++) {
+            String childrenLetter = node.key[i];
+            children[i] = snapshotOf(node.value[i], childrenLetter, path + childrenLetter);
+        }
+        return new NodeView(letter, path, node.endWord, children);
+    }
+
+    public static String normalize(String name) {
+        if (name == null) {
+            return "";
+        }
+        return name.trim().toLowerCase();
+    }
+
+    @Override
+    public synchronized void add(Contact contact) {
+        if (contact == null) {
+            return;
+        }
+
+        String word = normalize(contact.getName());
+        if (word.isEmpty()) {
             return;
         }
 
@@ -40,15 +72,17 @@ public class Tree implements ContactBook {
         }
         current.endWord = true;
         current.contact = contact;
+        lastPath = word;
     }
 
     @Override
-    public Contact Search(String word) {
-        if (word == null || word.isEmpty()) {
+    public synchronized Contact findByName(String name) {
+        String normalizedName = normalize(name);
+        if (normalizedName.isEmpty()) {
             return null;
         }
 
-        Node node = findNode(word);
+        Node node = findNode(normalizedName);
         if (node != null && node.endWord) {
             return node.contact;
         }
@@ -56,25 +90,56 @@ public class Tree implements ContactBook {
     }
 
     @Override
-    public boolean Delete(String title) {
-        if (title == null || title.isEmpty()) {
+    public synchronized boolean removeByName(String name) {
+        String normalizedName = normalize(name);
+        if (normalizedName.isEmpty()) {
             return false;
         }
-        return deleteRecursive(root, title, 0);
+        return deleteRecursive(root, normalizedName, 0);
     }
-    @Override
-    public void autocomplete(String pref) {
-        if (pref == null) return;
-
-        Node prefNode = findNode(pref);
-        if (prefNode != null) {
-            printContactsRecursive(prefNode);
+    private int collect(Node node, Contact[] result, int pos) {
+        if (node.endWord) {
+            result[pos] = node.contact;
+            pos++;
         }
+
+        for (Node child : node.value) {
+            pos = collect(child, result, pos);
+        }
+        return pos;
     }
 
     @Override
-    public int size() {
+    public synchronized Contact[] autocomplete(String prefix) {
+        String normalizedPrefix = normalize(prefix);
+        Node node = findNode(normalizedPrefix);
+        if (node == null) return new Contact[0];
+
+        int n = countInSubtree(node);
+        Contact[] result = new Contact[n];
+        collect(node, result, 0);
+        return result;
+    }
+
+    @Override
+    public synchronized int countByPrefix(String prefix) {
+        String normalizedPrefix = normalize(prefix);
+        Node node = findNode(normalizedPrefix);
+        if (node == null) return 0;
+
+        return countInSubtree(node);
+    }
+
+    @Override
+    public synchronized int size() {
         return count;
+    }
+
+    @Override
+    public synchronized void clear() {
+        root = new Node();
+        count = 0;
+        lastPath = "";
     }
 
     private int findIndex(String[] keys, String target) {
@@ -92,10 +157,12 @@ public class Tree implements ContactBook {
             String ch = String.valueOf(word.charAt(i));
             int index = findIndex(current.key, ch);
             if (index == -1) {
+                lastPath = word.substring(0, i);
                 return null;
             }
             current = current.value[index];
         }
+        lastPath = word;
         return current;
     }
 
@@ -137,6 +204,7 @@ public class Tree implements ContactBook {
 
     private boolean deleteRecursive(Node current, String title, int depth) {
         if (depth == title.length()) {
+            lastPath = title;
             if (!current.endWord) {
                 return false;
             }
@@ -149,6 +217,7 @@ public class Tree implements ContactBook {
         String ch = String.valueOf(title.charAt(depth));
         int index = findIndex(current.key, ch);
         if (index == -1) {
+            lastPath = title.substring(0, depth);
             return false;
         }
 
@@ -163,12 +232,13 @@ public class Tree implements ContactBook {
         return shouldDelete;
     }
 
-    private void printContactsRecursive(Node node) {
-        if (node.endWord && node.contact != null) {
-            System.out.println(node.contact);
-        }
+    private int countInSubtree(Node node) {
+        int total = node.endWord ? 1: 0;
         for (Node child : node.value) {
-            printContactsRecursive(child);
+            total += countInSubtree(child);
         }
+        return total;
     }
+
+
 }
