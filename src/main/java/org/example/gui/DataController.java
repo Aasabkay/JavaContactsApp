@@ -17,6 +17,9 @@ import org.example.io.CSVWriter;
 import org.example.model.Contact;
 import org.example.model.Editable;
 import org.example.structure.Tree;
+import javafx.concurrent.Task;
+import javafx.stage.Window;
+import java.nio.file.Path;
 
 import java.io.File;
 import java.io.IOException;
@@ -133,6 +136,63 @@ public class DataController {
                 alert.showAndWait();
             }
         }
+    }
+
+    @FXML
+    protected void onExportClick(ActionEvent event) {
+        Path file = SerializationDialogs.chooseExportFile(windowOf(event));
+        if (file == null) {
+            return;
+        }
+        ExportTask task = new ExportTask(file, contacts);
+        task.setOnSucceeded(e -> showInfo("Экспорт завершён",
+                "Сохранено контактов: " + task.getValue() + "\nФайл: " + file));
+        task.setOnFailed(e -> showError("Ошибка экспорта",
+                SerializationDialogs.messageOf(task.getException())));
+        runInBackground(task, "export");
+    }
+
+    @FXML
+    protected void onImportClick(ActionEvent event) {
+        Path file = SerializationDialogs.chooseImportFile(windowOf(event));
+        if (file == null) {
+            return;
+        }
+        ImportTask task = new ImportTask(file, contacts);
+        task.setOnSucceeded(e -> {
+            refresh();                                   // таблица обновляется после импорта
+            showInfo("Импорт завершён", "Записей в файле: " + task.getValue()
+                    + "\nКонтактов в справочнике: " + contacts.size());
+        });
+        task.setOnFailed(e -> showError("Ошибка импорта",
+                SerializationDialogs.messageOf(task.getException())));
+        runInBackground(task, "import");
+    }
+
+    private static Window windowOf(ActionEvent event) {
+        return ((Node) event.getSource()).getScene().getWindow();
+    }
+
+    private static void runInBackground(Task<?> task, String name) {
+        Thread thread = new Thread(task, name);
+        thread.setDaemon(true);
+        thread.start();
+    }
+
+    private static void showInfo(String title, String text) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(text);
+        alert.showAndWait();
+    }
+
+    private static void showError(String title, String text) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(text);
+        alert.showAndWait();
     }
 
     @FXML

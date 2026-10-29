@@ -57,6 +57,8 @@
          </padding>
          <Button fx:id="backButton" onAction="#onBackClick" text="Назад" />
          <Button fx:id="clearButton" onAction="#onClearClick" text="Очистить дерево" />
+         <Button fx:id="exportButton" onAction="#onExportClick" text="Экспорт JSON/bin" />
+         <Button fx:id="importButton" onAction="#onImportClick" text="Импорт JSON/bin" />
          <Label fx:id="sizeLabel" />
       </HBox>
    </bottom>

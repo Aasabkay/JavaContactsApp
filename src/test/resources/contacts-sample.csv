@@ -1,0 +1,6 @@
+type;name;phone;email;organization;position;corp_phone
+contact;Иванов Иван;+7 900 111-22-33;ivanov@mail.ru;ООО Ромашка;;
+emergency;Скорая помощь;103;ambulance@example.ru;Служба 03;;
+corporate;Петров Пётр;+7 900 444-55-66;petrov@corp.ru;ООО Ромашка;Директор;1042
+строка без разделителей
+unknown;Тест;1;2;3;;

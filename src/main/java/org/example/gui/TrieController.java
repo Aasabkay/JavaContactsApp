@@ -52,6 +52,8 @@ public class TrieController {
     @FXML private Label sizeLabel;
     @FXML private TextArea resultArea;
     @FXML private Canvas canvas;
+    @FXML private Button exportButton;
+    @FXML private Button importButton;
 
     private final Tree tree = ContactStorage.contacts();
     private final TrieDrawer drawer = new TrieDrawer();
@@ -201,6 +203,40 @@ public class TrieController {
     }
 
     @FXML
+    protected void onExportClick(ActionEvent event) {
+        Path file = SerializationDialogs.chooseExportFile(windowOf(event));
+        if (file == null) {
+            return;
+        }
+        ExportTask task = new ExportTask(file, tree);
+        task.setOnSucceeded(e -> finishTask("Экспортировано контактов: " + task.getValue()
+                + " (" + file.getFileName() + ")."));
+        task.setOnCancelled(e -> finishTask("Экспорт отменён."));
+        task.setOnFailed(e -> {
+            finishTask("Ошибка экспорта.");
+            showError(SerializationDialogs.messageOf(task.getException()));
+        });
+        startTask(task);
+    }
+
+    @FXML
+    protected void onImportClick(ActionEvent event) {
+        Path file = SerializationDialogs.chooseImportFile(windowOf(event));
+        if (file == null) {
+            return;
+        }
+        ImportTask task = new ImportTask(file, tree);
+        task.setOnSucceeded(e -> finishTask("Импорт завершён. Записей в файле: " + task.getValue()
+                + ", в дереве: " + tree.size() + "."));
+        task.setOnCancelled(e -> finishTask("Импорт отменён."));
+        task.setOnFailed(e -> {
+            finishTask("Ошибка импорта.");
+            showError(SerializationDialogs.messageOf(task.getException()));
+        });
+        startTask(task);
+    }
+
+    @FXML
     protected void onCancelClick() {
         if (currentTask != null) {
             currentTask.cancel();
@@ -231,7 +267,8 @@ public class TrieController {
 
     private void setBusy(boolean busy) {
         Button[] operations = {addButton, findButton, removeButton, autocompleteButton, countButton,
-                subtreeButton, wholeTreeButton, generateButton, loadButton, backButton, clearButton};
+                subtreeButton, wholeTreeButton, generateButton, loadButton, backButton, clearButton,
+                exportButton, importButton};
         for (Button button : operations) {
             button.setDisable(busy);
         }

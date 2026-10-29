@@ -33,6 +33,11 @@ public class CorporateContact extends Contact implements Editable {
     }
 
     @Override
+    public String getCorpPhone() {
+        return corp_phone;
+    }
+
+    @Override
     public List<String> validate() {
         List<String> errors = new ArrayList<>();
         if (name == null || name.isBlank()) {

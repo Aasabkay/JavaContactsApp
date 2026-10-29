@@ -27,8 +27,8 @@ public final class BinaryContactSerializer implements Serializer<ContactBookData
         try (ObjectInputStream in = new ObjectInputStream(
                 new BufferedInputStream(Files.newInputStream(file)))) {
             return (ContactBookData) in.readObject();
-        } catch (ClassNotFoundException e) {
-            throw new IOException("Undefined class in file: " + e.getMessage(), e);
+        } catch (ClassNotFoundException | ClassCastException e) {
+            throw new IOException("Файл не содержит данных справочника: " + e.getMessage(), e);
         }
     }
 }
