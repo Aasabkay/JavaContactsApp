@@ -17,4 +17,12 @@ final class TestData {
                         "ООО Ромашка", "Директор", "1042")
         };
     }
+    static Contact[] sampleV3() {
+        Contact[] contacts = sample();
+        contacts[0].setNote("Звонить после 18:00");
+        contacts[0].setModified(1_700_000_000_000L);
+        contacts[2].setNote("Подписывает договоры");
+        contacts[2].setModified(1_710_000_000_000L);
+        return contacts;
+    }
 }

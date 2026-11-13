@@ -1,0 +1,20 @@
+{
+  "schema_version" : 3,
+  "contacts" : [ {
+    "kind" : "regular",
+    "name" : "Вера Лесета",
+    "phone" : "+7 904 434-06-78",
+    "email" : "user301748@mail.ru",
+    "organization" : "НГТУ",
+    "note" : "",
+    "modified" : 0
+  }, {
+    "kind" : "regular",
+    "name" : "Полина Гетаса",
+    "phone" : "+7 962 596-89-76",
+    "email" : "user720332@mail.ru",
+    "organization" : "ООО Вектор",
+    "note" : "",
+    "modified" : 0
+  } ]
+}

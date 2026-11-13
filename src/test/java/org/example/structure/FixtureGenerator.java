@@ -2,6 +2,7 @@ package org.example.structure;
 
 import org.example.io.BinaryContactSerializer;
 import org.example.io.JsonContactSerializer;
+import org.example.migration.FormatVersions;
 import org.example.model.ContactBookData;
 
 import java.io.IOException;
@@ -14,10 +15,18 @@ public final class FixtureGenerator {
         Path dir = Path.of("src", "test", "resources");
         Files.createDirectories(dir);
 
-        ContactBookData data = new ContactBookData(TestData.sample());
-        new JsonContactSerializer().save(data, dir.resolve("contacts-sample.json"));
-        new BinaryContactSerializer().save(data, dir.resolve("contacts-sample.bin"));
+        write(dir, "contacts-sample", new ContactBookData(TestData.sample()), FormatVersions.CURRENT);
 
-        System.out.println("Фикстуры записаны в " + dir.toAbsolutePath());
+        ContactBookData full = new ContactBookData(TestData.sampleV3());
+        for (int version = FormatVersions.MIN; version <= FormatVersions.CURRENT; version++) {
+            write(dir, "contacts-v" + version, full, version);
+        }
+
+        System.out.println("Фикстуры вэ " + dir.toAbsolutePath());
+    }
+
+    private static void write(Path dir, String name, ContactBookData data, int version) throws IOException {
+        new JsonContactSerializer().save(data, dir.resolve(name + ".json"), version);
+        new BinaryContactSerializer().save(data, dir.resolve(name + ".bin"), version);
     }
 }

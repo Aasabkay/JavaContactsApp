@@ -1,31 +1,27 @@
 package org.example;
 
-import org.example.io.CSVLoader;
-import org.example.io.CSVWriter;
-import org.example.model.Contact;
+
+import org.example.io.BinaryContactSerializer;
+
+import org.example.io.JsonContactSerializer;
+
+import org.example.model.ContactBookData;
 
 import java.nio.file.Path;
-import java.util.List;
 
+// тут временно прогоны крч на посмотреть работает нет
 public class Main {
     public static void main(String[] args) throws Exception{
-        CSVLoader loader = new CSVLoader();
+        BinaryContactSerializer bin = new BinaryContactSerializer();
+        JsonContactSerializer json = new JsonContactSerializer();
+        ContactBookData a = json.load(Path.of("v1.json"));
+        System.out.println(a.loadedFromVersion() + " " + a.wasMigrated());   // 1 true
 
-        List<Contact> contacts = loader.load(Path.of("sample.csv"));
+        ContactBookData b = bin.load(Path.of("v2.bin"));
+        System.out.println(b.loadedFromVersion() + " " + b.wasMigrated());   // 2 true
 
-        System.out.println("Loaded: " + contacts.size());
-        System.out.println("Skipped rows: " + loader.getSkippedCount());
-
-        CSVWriter writer = new CSVWriter();
-        writer.save(contacts, Path.of("contacts-copy.csv"));
-        System.out.println("Saved in contacts-copy.csv");
-
-        List<Contact> reloaded = loader.load(Path.of("contacts-copy.csv"));
-        System.out.println("Loaded from copy: " + reloaded.size());
-
-        for (Contact c : reloaded) {
-            System.out.println(" - " + c);
-        }
+        ContactBookData c = json.load(Path.of("v3.json"));
+        System.out.println(c.loadedFromVersion() + " " + c.wasMigrated());   // 3 false
 
     }
 }

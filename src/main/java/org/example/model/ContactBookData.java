@@ -1,11 +1,19 @@
 package org.example.model;
 
+import org.example.io.BinaryFormat;
+import org.example.migration.FormatVersions;
 import org.example.structure.ContactBook;
 
+import java.io.IOException;
+import java.io.ObjectInputStream;
+import java.io.ObjectOutputStream;
 import java.io.Serializable;
 
 public class ContactBookData implements Serializable{
-    private static final long serialVersionUID = 1L;
+    private static final long serialVersionUID = 2L;
+
+    private transient int formatVersion = FormatVersions.CURRENT;
+    private transient int sourceVersion = FormatVersions.CURRENT;
 
     private Contact[] contacts;
 
@@ -27,6 +35,37 @@ public class ContactBookData implements Serializable{
 
     public static ContactBookData fromBook(ContactBook book) {
         return new ContactBookData(book.autocomplete(""));
+    }
+
+    public int loadedFromVersion() {
+        return sourceVersion;
+    }
+
+    public boolean wasMigrated() {
+        return sourceVersion < FormatVersions.CURRENT;
+    }
+
+    public void markLoadedFrom(int version) {
+        this.sourceVersion = version;
+    }
+
+    public ContactBookData forVersion(int version) {
+        ContactBookData copy = new ContactBookData(contacts);
+        copy.formatVersion = version;
+        return copy;
+    }
+
+    private void writeObject(ObjectOutputStream out) throws IOException {
+        out.defaultWriteObject();
+        BinaryFormat.write(out, this, formatVersion);
+    }
+
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        ContactBookData loaded = BinaryFormat.read(in);
+        this.contacts = loaded.contacts;
+        this.sourceVersion = loaded.sourceVersion;
+        this.formatVersion = FormatVersions.CURRENT;
     }
 
     public void fillBook(ContactBook book) {

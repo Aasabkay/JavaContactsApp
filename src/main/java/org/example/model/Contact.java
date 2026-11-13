@@ -22,10 +22,17 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
 public class Contact implements Serializable{
     private static final long serialVersionUID = 1L;
+
+    public static final String DEFAULT_NOTE = "";
+    public static final long UNKNOWN_MODIFIED = 0L;
+
     protected String name;
     protected String phone;
     protected String email;
     protected String organization;
+
+    protected String note = DEFAULT_NOTE;            // v2
+    protected long modified = UNKNOWN_MODIFIED;      // v3
 
     @JsonCreator
     public Contact(@JsonProperty("name") String name,
@@ -38,6 +45,22 @@ public class Contact implements Serializable{
         this.organization = organization;
     }
 
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note == null ? DEFAULT_NOTE : note;
+    }
+
+    public long getModified() {
+        return modified;
+    }
+
+    public void setModified(long modified) {
+        this.modified = modified;
+    }
+
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
@@ -47,12 +70,14 @@ public class Contact implements Serializable{
         return Objects.equals(name, other.name)
                 && Objects.equals(phone, other.phone)
                 && Objects.equals(email, other.email)
-                && Objects.equals(organization, other.organization);
+                && Objects.equals(organization, other.organization)
+                && Objects.equals(note, other.note)
+                && modified == other.modified;
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(name, phone, email, organization);
+        return Objects.hash(name, phone, email, organization, note, modified);
     }
 
     public String getName(){
