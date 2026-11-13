@@ -1,5 +1,6 @@
 package org.example.gui;
 
+import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
@@ -23,6 +24,9 @@ import java.nio.file.Path;
 
 import java.io.File;
 import java.io.IOException;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 
 public class DataController {
 
@@ -37,6 +41,8 @@ public class DataController {
     @FXML private TableColumn<Contact, String> organizationColumn;
     @FXML private TableColumn<Contact, String> positionColumn;
     @FXML private TableColumn<Contact, String> corpPhoneColumn;
+    @FXML private TableColumn<Contact, String> noteColumn;
+    @FXML private TableColumn<Contact, String> modifiedColumn;
 
     @FXML private Button editButton;
 
@@ -56,8 +62,14 @@ public class DataController {
         organizationColumn.setCellValueFactory(new PropertyValueFactory<>("organization"));
         positionColumn.setCellValueFactory(new PropertyValueFactory<>("position"));
         corpPhoneColumn.setCellValueFactory(new PropertyValueFactory<>("corpPhone"));
-
+        noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
+        modifiedColumn.setCellValueFactory(cell ->
+                new ReadOnlyStringWrapper(formatModified(cell.getValue().getModified())));
         refresh();
+    }
+
+    private static String formatModified(long millis) {
+        return millis == Contact.UNKNOWN_MODIFIED ? NO_DATE : MODIFIED_FORMAT.format(Instant.ofEpochMilli(millis));
     }
 
     private void refresh() {
@@ -140,13 +152,17 @@ public class DataController {
 
     @FXML
     protected void onExportClick(ActionEvent event) {
+        int version = SerializationDialogs.chooseExportVersion(windowOf(event));
+        if (version == SerializationDialogs.CANCELLED) {
+            return;
+        }
         Path file = SerializationDialogs.chooseExportFile(windowOf(event));
         if (file == null) {
             return;
         }
-        ExportTask task = new ExportTask(file, contacts);
+        ExportTask task = new ExportTask(file, contacts, version);
         task.setOnSucceeded(e -> showInfo("Экспорт завершён",
-                "Сохранено контактов: " + task.getValue() + "\nФайл: " + file));
+                "Сохранено контактов: " + task.getValue() + "\nВерсия формата: " + version + "\nФайл: " + file));
         task.setOnFailed(e -> showError("Ошибка экспорта",
                 SerializationDialogs.messageOf(task.getException())));
         runInBackground(task, "export");
@@ -158,14 +174,19 @@ public class DataController {
         if (file == null) {
             return;
         }
-        ImportTask task = new ImportTask(file, contacts);
+        ImportTask task = new ImportTask(file, contacts, SerializationDialogs::confirmMigration);
         task.setOnSucceeded(e -> {
-            refresh();                                   // таблица обновляется после импорта
-            showInfo("Импорт завершён", "Записей в файле: " + task.getValue()
-                    + "\nКонтактов в справочнике: " + contacts.size());
+            ImportTask.Result result = task.getValue();
+            if (!result.applied()) {
+                showInfo("Импорт отменён", "Файл версии " + result.fileVersion()
+                        + " не загружен, данные не изменены.");
+                return;
+            }
+            refresh();
+            showInfo("Импорт завершён", "Версия файла: " + result.fileVersion()
+                    + "\nЗагружено контактов: " + result.loaded());
         });
-        task.setOnFailed(e -> showError("Ошибка импорта",
-                SerializationDialogs.messageOf(task.getException())));
+        task.setOnFailed(e -> SerializationDialogs.showImportError(task.getException()));
         runInBackground(task, "import");
     }
 
@@ -201,6 +222,10 @@ public class DataController {
         Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
         stage.getScene().setRoot(nextScreen);
     }
+
+    private static final DateTimeFormatter MODIFIED_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
+    private static final String NO_DATE = "—";
 
     @FXML
     private void onExitClick(ActionEvent event) {

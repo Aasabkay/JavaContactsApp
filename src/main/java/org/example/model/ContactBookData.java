@@ -8,9 +8,12 @@ import java.io.IOException;
 import java.io.ObjectInputStream;
 import java.io.ObjectOutputStream;
 import java.io.Serializable;
+import java.io.OptionalDataException;
+import java.io.EOFException;
+
 
 public class ContactBookData implements Serializable{
-    private static final long serialVersionUID = 2L;
+    private static final long serialVersionUID = 1L;
 
     private transient int formatVersion = FormatVersions.CURRENT;
     private transient int sourceVersion = FormatVersions.CURRENT;
@@ -62,9 +65,18 @@ public class ContactBookData implements Serializable{
 
     private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
         in.defaultReadObject();
-        ContactBookData loaded = BinaryFormat.read(in);
-        this.contacts = loaded.contacts;
-        this.sourceVersion = loaded.sourceVersion;
+        try {
+            ContactBookData loaded = BinaryFormat.read(in);
+            this.contacts = loaded.contacts;
+            this.sourceVersion = loaded.sourceVersion;
+        } catch (OptionalDataException | EOFException e) {
+            this.sourceVersion = FormatVersions.V1;
+            if (contacts != null) {
+                for (Contact contact : contacts) {
+                    contact.setNote(contact.getNote());
+                }
+            }
+        }
         this.formatVersion = FormatVersions.CURRENT;
     }
 

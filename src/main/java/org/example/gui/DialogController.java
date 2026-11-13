@@ -21,6 +21,7 @@ public class DialogController {
     @FXML private TextField orgField;
     @FXML private TextField positionField;
     @FXML private TextField corpPhoneField;
+    @FXML private TextField noteField;
 
     @FXML
     protected void onSaveClick(ActionEvent event) {
@@ -32,7 +33,8 @@ public class DialogController {
                 positionField.getText().trim(),
                 corpPhoneField.getText().trim()
         );
-
+        contact.setNote(noteField.getText().trim());
+        contact.setModified(System.currentTimeMillis());
         List<String> errors = contact.validate();
         if (!errors.isEmpty()) {
             Alert alert = new Alert(Alert.AlertType.WARNING);
@@ -63,6 +65,7 @@ public class DialogController {
         orgField.setText(cc.getOrganization());
         positionField.setText(cc.getPosition());
         corpPhoneField.setText(cc.getCorp_phone());
+        noteField.setText(cc.getNote());
     }
 
     public Contact getCreatedContact() {

@@ -7,7 +7,7 @@
    <children>
 
       <Label layoutX="5.0" layoutY="5.0" style="-fx-font-size: 18px; -fx-font-weight: bold;" text="Список контактов" />
-      <TableView fx:id="contactsTable" layoutX="5.0" layoutY="40.0" prefHeight="230.0" prefWidth="915.0">
+       <TableView fx:id="contactsTable" layoutX="5.0" layoutY="40.0" prefHeight="230.0" prefWidth="1160.0">
         <columns>
           <TableColumn fx:id="nameColumn" prefWidth="140.0" text="Имя" />
           <TableColumn fx:id="phoneColumn" minWidth="0.0" prefWidth="130.0" text="Телефон" />
@@ -15,6 +15,8 @@
             <TableColumn fx:id="organizationColumn" prefWidth="120.0" text="Организация" />
             <TableColumn fx:id="positionColumn" prefWidth="110.0" text="Должность" />
             <TableColumn fx:id="corpPhoneColumn" prefWidth="100.0" text="Внутр. номер" />
+            <TableColumn fx:id="noteColumn" prefWidth="170.0" text="Заметка" />
+            <TableColumn fx:id="modifiedColumn" prefWidth="130.0" text="Изменён" />
             <TableColumn fx:id="typeColumn" prefWidth="160.0" text="Тип" />
         </columns>
       </TableView>
@@ -24,6 +26,6 @@
        <Button layoutX="300.0" layoutY="284.0" onAction="#onExportClick" text="Экспорт JSON/bin" />
        <Button layoutX="450.0" layoutY="284.0" onAction="#onImportClick" text="Импорт JSON/bin" />
       <Button layoutX="5.0" layoutY="324.0" onAction="#onBackClick" text="Назад" />
-      <Button layoutX="853.0" layoutY="284.0" onAction="#onExitClick" text="Выход" />
+      <Button layoutX="1100.0" layoutY="284.0" onAction="#onExitClick" text="Выход" />
    </children>
 </AnchorPane>

@@ -204,13 +204,17 @@ public class TrieController {
 
     @FXML
     protected void onExportClick(ActionEvent event) {
+        int version = SerializationDialogs.chooseExportVersion(windowOf(event));
+        if (version == SerializationDialogs.CANCELLED) {
+            return;
+        }
         Path file = SerializationDialogs.chooseExportFile(windowOf(event));
         if (file == null) {
             return;
         }
-        ExportTask task = new ExportTask(file, tree);
+        ExportTask task = new ExportTask(file, tree, version);
         task.setOnSucceeded(e -> finishTask("Экспортировано контактов: " + task.getValue()
-                + " (" + file.getFileName() + ")."));
+                + ", версия формата " + version + " (" + file.getFileName() + ")."));
         task.setOnCancelled(e -> finishTask("Экспорт отменён."));
         task.setOnFailed(e -> {
             finishTask("Ошибка экспорта.");
@@ -225,13 +229,18 @@ public class TrieController {
         if (file == null) {
             return;
         }
-        ImportTask task = new ImportTask(file, tree);
-        task.setOnSucceeded(e -> finishTask("Импорт завершён. Записей в файле: " + task.getValue()
-                + ", в дереве: " + tree.size() + "."));
+        ImportTask task = new ImportTask(file, tree, SerializationDialogs::confirmMigration);
+        task.setOnSucceeded(e -> {
+            ImportTask.Result result = task.getValue();
+            finishTask(result.applied()
+                    ? "Импорт завершён. Версия файла: " + result.fileVersion()
+                    + ", контактов: " + result.loaded() + "."
+                    : "Импорт отменён: файл версии " + result.fileVersion() + " не загружен.");
+        });
         task.setOnCancelled(e -> finishTask("Импорт отменён."));
         task.setOnFailed(e -> {
             finishTask("Ошибка импорта.");
-            showError(SerializationDialogs.messageOf(task.getException()));
+            SerializationDialogs.showImportError(task.getException());
         });
         startTask(task);
     }

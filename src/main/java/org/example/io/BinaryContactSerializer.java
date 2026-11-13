@@ -32,9 +32,9 @@ public final class BinaryContactSerializer implements Serializer<ContactBookData
                 new BufferedInputStream(Files.newInputStream(file))))
         {
             return (ContactBookData) in.readObject();
-        } catch (ClassNotFoundException e) {
+        } catch (ClassNotFoundException | ClassCastException e) {
             throw new CorruptedFileException("Файл не содержит данных справочника.", e);
-        } catch (ObjectStreamException e) {
+        } catch (ObjectStreamException | EOFException e) {
             throw new CorruptedFileException("Файл повреждён или записан в неизвестном формате.", e);
         }
     }

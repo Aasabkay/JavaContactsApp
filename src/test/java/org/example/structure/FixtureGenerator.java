@@ -15,14 +15,14 @@ public final class FixtureGenerator {
         Path dir = Path.of("src", "test", "resources");
         Files.createDirectories(dir);
 
-        write(dir, "contacts-sample", new ContactBookData(TestData.sample()), FormatVersions.CURRENT);
+        ContactBookData data = new ContactBookData(TestData.sampleV3());
+        JsonContactSerializer json = new JsonContactSerializer();
+        json.save(data, dir.resolve("contacts-v1.json"), 1);
+        json.save(data, dir.resolve("contacts-v2.json"), 2);
+        json.save(data, dir.resolve("contacts-v3.json"), 3);
+        new BinaryContactSerializer().save(data, dir.resolve("contacts-v3.bin"), 3);
 
-        ContactBookData full = new ContactBookData(TestData.sampleV3());
-        for (int version = FormatVersions.MIN; version <= FormatVersions.CURRENT; version++) {
-            write(dir, "contacts-v" + version, full, version);
-        }
-
-        System.out.println("Фикстуры вэ " + dir.toAbsolutePath());
+        System.out.println("Фикстуры записаны в " + dir.toAbsolutePath());
     }
 
     private static void write(Path dir, String name, ContactBookData data, int version) throws IOException {

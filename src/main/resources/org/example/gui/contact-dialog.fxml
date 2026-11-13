@@ -28,6 +28,8 @@
             <TextField fx:id="positionField" GridPane.columnIndex="1" GridPane.rowIndex="4" />
             <Label text="Внутренний номер:" GridPane.rowIndex="5" />
             <TextField fx:id="corpPhoneField" promptText="1042" GridPane.columnIndex="1" GridPane.rowIndex="5" />
+            <Label text="Заметка:" GridPane.rowIndex="6" />
+            <TextField fx:id="noteField" GridPane.columnIndex="1" GridPane.rowIndex="6" />
          </children>
       </GridPane>
       <HBox alignment="CENTER_RIGHT" spacing="10.0">

@@ -9,7 +9,6 @@ final class TestFiles {
     private TestFiles() {
     }
 
-    /** @param name путь в resources, например "/contacts-sample.json" */
     static Path resource(String name) {
         try {
             return Path.of(Objects.requireNonNull(TestFiles.class.getResource(name),
