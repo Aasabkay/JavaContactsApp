@@ -14,6 +14,8 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
 
 @RestControllerAdvice
 public class ApiExceptionHandler {
@@ -31,7 +33,10 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler(ValidationException.class)
     public ProblemDetail validation(ValidationException e) {
-        return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Ошибка валидации", e.getMessage());
+        ProblemDetail problem = problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR",
+                "Ошибка валидации", e.getMessage());
+        problem.setProperty("errors", e.getErrors());
+        return problem;
     }
 
     @ExceptionHandler(ReadOnlyException.class)
@@ -51,12 +56,19 @@ public class ApiExceptionHandler {
 
     @ExceptionHandler({HttpMessageNotReadableException.class,
             MissingServletRequestParameterException.class,
-            MissingServletRequestPartException.class})
+            MissingServletRequestPartException.class,
+            MultipartException.class})
     public ProblemDetail badRequest(Exception e) {
         return problem(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", "Некорректный запрос", describe(e));
     }
 
     private static String describe(Exception e) {
+        if (e instanceof MaxUploadSizeExceededException) {
+            return "Файл слишком большой.";
+        }
+        if (e instanceof MultipartException) {
+            return "Ожидалась отправка файла в формате multipart/form-data (поле «file»).";
+        }
         if (e instanceof MissingServletRequestPartException) {
             return "Не передан файл (поле «file»).";
         }

@@ -32,16 +32,15 @@ public class ContactService {
         this.tree = tree;
     }
 
-    // ---------- чтение ----------
-
-    /** Пустой фильтр не применяется. type: regular | corporate | emergency. */
-    public List<Contact> findAll(String type, String organization, String name) {
+    public Contact[] findAll(String type, String organization, String name) {
         ContactType wantedType = isBlank(type) ? null : ContactType.parse(type);
         String wantedOrganization = Tree.normalize(organization);
         String wantedName = Tree.normalize(name);
 
-        List<Contact> result = new ArrayList<>();
-        for (Contact contact : tree.autocomplete("")) {
+        Contact[] all = tree.autocomplete("");
+        Contact[] buffer = new Contact[all.length];
+        int count = 0;
+        for (Contact contact : all) {
             if (wantedType != null && ContactType.of(contact) != wantedType) {
                 continue;
             }
@@ -52,12 +51,11 @@ public class ContactService {
             if (!wantedName.isEmpty() && !Tree.normalize(contact.getName()).contains(wantedName)) {
                 continue;
             }
-            result.add(contact);
+            buffer[count++] = contact;
         }
-        return result;
+        return Arrays.copyOf(buffer, count);
     }
 
-    /** @throws NotFoundException если контакта нет */
     public Contact get(String name) {
         Contact contact = tree.findByName(name);
         if (contact == null) {
@@ -66,8 +64,8 @@ public class ContactService {
         return contact;
     }
 
-    public List<Contact> search(String prefix) {
-        return Arrays.asList(tree.autocomplete(prefix));
+    public Contact[] search(String prefix) {
+        return tree.autocomplete(prefix);
     }
 
     public int count(String prefix) {
@@ -78,12 +76,6 @@ public class ContactService {
         return tree.size();
     }
 
-    // ---------- изменение ----------
-
-    /**
-     * @throws ValidationException неверные данные
-     * @throws DuplicateException  контакт с таким именем уже есть
-     */
     public synchronized Contact create(Contact contact) {
         validate(contact);
         if (tree.findByName(contact.getName()) != null) {
@@ -95,15 +87,6 @@ public class ContactService {
         return contact;
     }
 
-    /**
-     * Заменяет контакт. Порядок проверок: 404, 422, 400.
-     * Сервис допускает смену имени (нужно GUI), REST-контроллер её запрещает сам.
-     *
-     * @throws NotFoundException   контакта нет
-     * @throws ReadOnlyException   существующий контакт не Editable
-     * @throws ValidationException неверные данные или попытка сменить тип контакта
-     * @throws DuplicateException  при смене имени новое имя уже занято
-     */
     public synchronized Contact update(String name, Contact contact) {
         Contact existing = get(name);
         if (!(existing instanceof Editable)) {
@@ -127,7 +110,6 @@ public class ContactService {
         return contact;
     }
 
-    /** @throws NotFoundException контакта нет */
     public synchronized void delete(String name) {
         if (!tree.removeByName(name)) {
             throw new NotFoundException(name);
@@ -135,14 +117,11 @@ public class ContactService {
         fireChanged();
     }
 
-    /** Очищает справочник и кладёт контакты. Данные не валидируются: так загружаются файлы. */
     public synchronized void replaceAll(Contact[] contacts) {
         tree.clear();
         addAllInternal(contacts);
         fireChanged();
     }
-
-    /** Добавляет контакты (одноимённые перезаписываются), без валидации. */
     public synchronized void addAll(Contact[] contacts) {
         addAllInternal(contacts);
         fireChanged();
@@ -153,19 +132,11 @@ public class ContactService {
         fireChanged();
     }
 
-    // ---------- файлы ----------
 
-    /** Копия всех контактов для сохранения в файл. */
     public ContactBookData snapshot() {
         return ContactBookData.fromBook(tree);
     }
 
-    /**
-     * Сериализует справочник в текущей версии формата.
-     *
-     * @param format json или bin
-     * @throws ValidationException неизвестный формат
-     */
     public byte[] export(String format) throws IOException {
         String extension = format == null ? "" : format.trim().toLowerCase(Locale.ROOT);
         if (!FORMATS.contains(extension)) {
@@ -180,13 +151,6 @@ public class ContactService {
         }
     }
 
-    /**
-     * Загружает справочник из содержимого файла. Файлы старых версий мигрируются автоматически.
-     *
-     * @throws ValidationException                           пустой файл или неподдерживаемое расширение
-     * @throws org.example.io.UnsupportedVersionException    файл новее, чем умеет программа
-     * @throws org.example.io.CorruptedFileException         файл повреждён
-     */
     public ImportResult importData(String fileName, byte[] content) throws IOException {
         if (content == null || content.length == 0) {
             throw new ValidationException("Файл не передан или пуст");
@@ -210,9 +174,6 @@ public class ContactService {
         }
     }
 
-    // ---------- подписка на изменения ----------
-
-    /** Слушатель вызывается в том потоке, где произошло изменение. */
     public void addChangeListener(Runnable listener) {
         listeners.add(listener);
     }
@@ -220,8 +181,6 @@ public class ContactService {
     public void removeChangeListener(Runnable listener) {
         listeners.remove(listener);
     }
-
-    // ---------- внутреннее ----------
 
     private void addAllInternal(Contact[] contacts) {
         for (Contact contact : contacts) {

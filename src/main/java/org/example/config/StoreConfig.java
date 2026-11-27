@@ -10,8 +10,6 @@ public class StoreConfig {
 
     @Bean
     public Tree tree() {
-        // Временный мост: пока GUI берёт дерево из статического ContactStorage,
-        // сервис должен работать с тем же объектом.
         return ContactStorage.contacts();
     }
 }

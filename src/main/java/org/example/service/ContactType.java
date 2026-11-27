@@ -14,8 +14,6 @@ public enum ContactType {
     ContactType(String value) {
         this.value = value;
     }
-
-    /** Строка, которая используется в JSON и в параметрах запросов. */
     public String value() {
         return value;
     }

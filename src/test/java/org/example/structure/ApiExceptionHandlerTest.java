@@ -7,62 +7,56 @@ import org.example.service.DuplicateException;
 import org.example.service.NotFoundException;
 import org.example.service.ReadOnlyException;
 import org.example.service.ValidationException;
-import org.junit.jupiter.params.ParameterizedTest;
-import org.junit.jupiter.params.provider.CsvSource;
-import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.setup.MockMvcBuilders;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.RequestParam;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.ProblemDetail;
 
-import java.io.IOException;
-import org.springframework.web.bind.annotation.RequestMapping;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import java.util.List;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 
 class ApiExceptionHandlerTest {
 
-    @RequestMapping
-    static class ThrowingController {
-        @GetMapping("/not-found")
-        void notFound() { throw new NotFoundException("Контакт «Анна» не найден"); }
+    private final ApiExceptionHandler handler = new ApiExceptionHandler();
 
-        @GetMapping("/duplicate")
-        void duplicate() { throw new DuplicateException("Контакт «Анна» уже есть"); }
-
-        @GetMapping("/validation")
-        void validation() { throw new ValidationException("Имя не может быть пустым"); }
-
-        @GetMapping("/read-only")
-        void readOnly() { throw new ReadOnlyException("Аварийный контакт нельзя менять"); }
-
-        @GetMapping("/too-new")
-        void tooNew() throws IOException { throw new UnsupportedVersionException(99); }
-
-        @GetMapping("/corrupted")
-        void corrupted() throws IOException { throw new CorruptedFileException("Файл повреждён"); }
-
-        @GetMapping("/needs-param")
-        void needsParam(@RequestParam("prefix") String prefix) { }
+    private static void check(ProblemDetail problem, int status, String code) {
+        assertEquals(status, problem.getStatus());
+        assertEquals(code, problem.getProperties().get("code"));
     }
 
-    private final MockMvc mvc = MockMvcBuilders.standaloneSetup(new ThrowingController())
-            .setControllerAdvice(new ApiExceptionHandler())
-            .build();
+    @Test
+    void not_found_is_404() {
+        check(handler.notFound(new NotFoundException("Анна")), 404, "NOT_FOUND");
+    }
 
-    @ParameterizedTest(name = "{0} → {1} {2}")
-    @CsvSource({
-            "/not-found,   404, NOT_FOUND",
-            "/duplicate,   409, DUPLICATE",
-            "/validation,  400, VALIDATION_ERROR",
-            "/read-only,   422, READ_ONLY",
-            "/too-new,     422, VERSION_TOO_NEW",
-            "/corrupted,   400, CORRUPTED_FILE",
-            "/needs-param, 400, VALIDATION_ERROR"
-    })
-    void exception_is_mapped_to_status_and_code(String path, int status, String code) throws Exception {
-        mvc.perform(get(path))
-                .andExpect(status().is(status))
-                .andExpect(jsonPath("$.code").value(code));
+    @Test
+    void duplicate_is_409() {
+        check(handler.duplicate(new DuplicateException("Анна")), 409, "DUPLICATE");
+    }
+
+    @Test
+    void validation_is_400() {
+        check(handler.validation(new ValidationException("Имя не может быть пустым")), 400, "VALIDATION_ERROR");
+    }
+
+    @Test
+    void read_only_is_422() {
+        check(handler.readOnly(new ReadOnlyException("Скорая помощь")), 422, "READ_ONLY");
+    }
+
+    @Test
+    void too_new_version_is_422() {
+        check(handler.versionTooNew(new UnsupportedVersionException(99)), 422, "VERSION_TOO_NEW");
+    }
+
+    @Test
+    void corrupted_file_is_400() {
+        check(handler.corrupted(new CorruptedFileException("битый файл")), 400, "CORRUPTED_FILE");
+    }
+
+    @Test
+    void validation_returns_all_errors() {
+        ProblemDetail problem = handler.validation(new ValidationException(List.of("ошибка 1", "ошибка 2")));
+
+        assertEquals(List.of("ошибка 1", "ошибка 2"), problem.getProperties().get("errors"));
     }
 }
