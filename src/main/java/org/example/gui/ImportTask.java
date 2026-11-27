@@ -15,7 +15,6 @@ import java.util.concurrent.ExecutionException;
 
 public class ImportTask extends Task<ImportTask.Result> {
 
-    /** @param applied false, если пользователь отказался от миграции и дерево не менялось */
     public record Result(int loaded, int fileVersion, boolean applied) {
     }
 

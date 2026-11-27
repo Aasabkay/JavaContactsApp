@@ -1,0 +1,30 @@
+{
+  "schema_version" : 3,
+  "contacts" : [ {
+    "kind" : "regular",
+    "name" : "Иванов Иван",
+    "phone" : "+7 900 111-22-33",
+    "email" : "ivanov@mail.ru",
+    "organization" : "ООО Ромашка",
+    "note" : "Звонить после 18:00",
+    "modified" : 1700000000000
+  }, {
+    "kind" : "emergency",
+    "name" : "Скорая помощь",
+    "phone" : "103",
+    "email" : "ambulance@example.ru",
+    "organization" : "Служба 03",
+    "note" : "",
+    "modified" : 0
+  }, {
+    "kind" : "corporate",
+    "name" : "Петров Пётр",
+    "phone" : "+7 900 444-55-66",
+    "email" : "petrov@corp.ru",
+    "organization" : "ООО Ромашка",
+    "position" : "Директор",
+    "corp_phone" : "1042",
+    "note" : "Подписывает договоры",
+    "modified" : 1710000000000
+  } ]
+}

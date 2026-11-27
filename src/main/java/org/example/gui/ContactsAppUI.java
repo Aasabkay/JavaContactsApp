@@ -4,8 +4,16 @@ import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.example.ServerApp;
+import org.springframework.boot.builder.SpringApplicationBuilder;
 
 public class ContactsAppUI extends Application {
+
+    @Override
+    public void init() {
+        // init() выполняется не в потоке интерфейса, поэтому запуск Spring (несколько секунд) окно не морозит
+        AppContext.set(new SpringApplicationBuilder(ServerApp.class).run());
+    }
 
     @Override
     public void start(Stage primaryStage) throws Exception {
@@ -15,5 +23,10 @@ public class ContactsAppUI extends Application {
         primaryStage.setTitle("Java Contacts App");
         primaryStage.setScene(scene);
         primaryStage.show();
+    }
+
+    @Override
+    public void stop() {
+        AppContext.close();
     }
 }
