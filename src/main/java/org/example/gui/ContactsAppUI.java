@@ -11,7 +11,6 @@ public class ContactsAppUI extends Application {
 
     @Override
     public void init() {
-        // init() выполняется не в потоке интерфейса, поэтому запуск Spring (несколько секунд) окно не морозит
         AppContext.set(new SpringApplicationBuilder(ServerApp.class).run());
     }
 
