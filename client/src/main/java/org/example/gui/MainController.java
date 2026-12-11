@@ -1,24 +1,28 @@
 package org.example.gui;
 
+import javafx.application.Platform;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
 import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
+import javafx.scene.control.Label;
 import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import org.example.model.Contact;
+import org.example.service.ContactService;
+import org.example.service.DuplicateException;
+import org.example.service.ValidationException;
 
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
 import java.util.Objects;
 
-import org.example.model.Contact;
-import org.example.structure.Tree;
-
 public class MainController {
-    private final Tree contacts = ContactStorage.contacts();
+
+    private final ContactService service = AppContext.service();
 
     @FXML
     protected void onLoadDataClick(ActionEvent event) {
@@ -34,7 +38,7 @@ public class MainController {
     }
 
     public void loadContacts(Path file) {
-        CsvLoadTask task = new CsvLoadTask(file, contacts);
+        CsvLoadTask task = new CsvLoadTask(file, service);
 
         task.setOnSucceeded(e -> {
             Alert alert = new Alert(Alert.AlertType.INFORMATION);
@@ -44,12 +48,7 @@ public class MainController {
                     + "\nПропущено некорректных строк: " + task.getValue().skipped());
             alert.showAndWait();
         });
-        task.setOnFailed(e -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Ошибка");
-            alert.setContentText(task.getException().getMessage());
-            alert.showAndWait();
-        });
+        task.setOnFailed(e -> showError(task.getException().getMessage()));
 
         Thread thread = new Thread(task, "csv-load");
         thread.setDaemon(true);
@@ -57,39 +56,51 @@ public class MainController {
     }
 
     @FXML
+    protected void onAddContactClick(ActionEvent event) {
+        try {
+            Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
+            Contact newContact = org.example.client.gui.ContactDialog.show(mainStage, "Добавление контакта", null);
+            if (newContact != null) {
+                service.create(newContact);
+            }
+        } catch (IOException | DuplicateException | ValidationException e) {
+            showError(e.getMessage());
+        }
+    }
+
+    private static void showError(String message) {
+        Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle("Ошибка");
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    @FXML private Label serverLabel;
+
+    @FXML
+    public void initialize() {
+        serverLabel.setText(AppContext.description());
+    }
+
+    @FXML
     protected void onViewDataClick(ActionEvent event) throws IOException {
-        showScreen(event, "/org/example/gui/data-view.fxml");
+        showScreen(event, "data-view.fxml");
     }
 
     @FXML
     protected void onTreeClick(ActionEvent event) throws IOException {
-        showScreen(event, "/org/example/gui/trie-view.fxml");
-    }
-
-    @FXML
-    protected void onAddContactClick(ActionEvent event) {
-        try {
-            Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            Contact newContact = ContactDialog.show(mainStage, "Добавление контакта", null);
-            if (newContact != null) {
-                contacts.add(newContact);
-            }
-        } catch (IOException e) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Ошибка");
-            alert.setContentText(e.getMessage());
-            alert.showAndWait();
-        }
+        showScreen(event, "trie-view.fxml");
     }
 
     @FXML
     private void onExitClick() {
-        System.exit(0);
+        Platform.exit();
     }
 
     private void showScreen(ActionEvent event, String fxml) throws IOException {
-        Parent screen = FXMLLoader.load(Objects.requireNonNull(getClass().getResource(fxml)));
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.getScene().setRoot(screen);
+        Parent screen = FXMLLoader.load(Objects.requireNonNull(MainController.class.getResource(fxml)));
+        ((Node) event.getSource()).getScene().setRoot(screen);
     }
+}
 }

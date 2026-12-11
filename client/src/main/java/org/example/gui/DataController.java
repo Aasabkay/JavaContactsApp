@@ -1,5 +1,6 @@
 package org.example.gui;
 
+import javafx.application.Platform;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
@@ -8,196 +9,234 @@ import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.ChoiceBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
-import javafx.scene.control.cell.PropertyValueFactory;
+import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
-import javafx.stage.Stage;
-import org.example.io.CSVWriter;
-import org.example.model.Contact;
-import org.example.model.Editable;
-import org.example.structure.Tree;
-import javafx.concurrent.Task;
 import javafx.stage.Window;
-import java.nio.file.Path;
+import org.example.client.api.ApiClient;
+import org.example.client.api.ContactDto;
+import org.example.client.api.ContactTypes;
+import org.example.gui.AppContext;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+import java.util.Objects;
+import java.util.function.Function;
 
 public class DataController {
 
-    private final Tree contacts = ContactStorage.contacts();
+    private static final String ALL_TYPES = "все типы";
+    private static final String NO_DATE = "—";
+    private static final DateTimeFormatter MODIFIED_FORMAT =
+            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
 
-    @FXML private TableView<Contact> contactsTable;
+    private static final FileChooser.ExtensionFilter JSON_FILTER =
+            new FileChooser.ExtensionFilter("JSON (*.json)", "*.json");
+    private static final FileChooser.ExtensionFilter BIN_FILTER =
+            new FileChooser.ExtensionFilter("Binary (*.bin)", "*.bin");
+    private static final FileChooser.ExtensionFilter ALL_FILTER =
+            new FileChooser.ExtensionFilter("JSON и Binary (*.json, *.bin)", "*.json", "*.bin");
 
-    @FXML private TableColumn<Contact, String> typeColumn;
-    @FXML private TableColumn<Contact, String> nameColumn;
-    @FXML private TableColumn<Contact, String> phoneColumn;
-    @FXML private TableColumn<Contact, String> emailColumn;
-    @FXML private TableColumn<Contact, String> organizationColumn;
-    @FXML private TableColumn<Contact, String> positionColumn;
-    @FXML private TableColumn<Contact, String> corpPhoneColumn;
-    @FXML private TableColumn<Contact, String> noteColumn;
-    @FXML private TableColumn<Contact, String> modifiedColumn;
+    private final ApiClient api = AppContext.api();
 
+    @FXML private Node root;
+    @FXML private Label statusLabel;
+    @FXML private ChoiceBox<String> typeFilter;
+    @FXML private TextField organizationFilter;
+    @FXML private TextField nameFilter;
     @FXML private Button editButton;
+    @FXML private Button deleteButton;
+
+    @FXML private TableView<ContactDto> contactsTable;
+    @FXML private TableColumn<ContactDto, String> typeColumn;
+    @FXML private TableColumn<ContactDto, String> nameColumn;
+    @FXML private TableColumn<ContactDto, String> phoneColumn;
+    @FXML private TableColumn<ContactDto, String> emailColumn;
+    @FXML private TableColumn<ContactDto, String> organizationColumn;
+    @FXML private TableColumn<ContactDto, String> positionColumn;
+    @FXML private TableColumn<ContactDto, String> corpPhoneColumn;
+    @FXML private TableColumn<ContactDto, String> noteColumn;
+    @FXML private TableColumn<ContactDto, String> modifiedColumn;
 
     @FXML
     public void initialize() {
-        contactsTable.setPlaceholder(new Label("Контакты не загружены"));
+        contactsTable.setPlaceholder(new Label("Контактов нет"));
+
+        bind(typeColumn, contact -> ContactTypes.label(contact.type()));
+        bind(nameColumn, ContactDto::name);
+        bind(phoneColumn, ContactDto::phone);
+        bind(emailColumn, ContactDto::email);
+        bind(organizationColumn, ContactDto::organization);
+        bind(positionColumn, ContactDto::position);
+        bind(corpPhoneColumn, ContactDto::corpPhone);
+        bind(noteColumn, ContactDto::note);
+        bind(modifiedColumn, contact -> formatModified(contact.modified()));
+
+        typeFilter.getItems().addAll(ALL_TYPES, ContactTypes.REGULAR, ContactTypes.CORPORATE, ContactTypes.EMERGENCY);
+        typeFilter.setValue(ALL_TYPES);
 
         editButton.setDisable(true);
-        contactsTable.getSelectionModel().selectedItemProperty().addListener(
-                (observable, oldValue, newValue) -> editButton.setDisable(!(newValue instanceof Editable))
-        );
+        deleteButton.setDisable(true);
+        contactsTable.getSelectionModel().selectedItemProperty().addListener((observable, oldValue, selected) -> {
+            editButton.setDisable(!ContactTypes.isEditable(selected));
+            deleteButton.setDisable(selected == null);
+        });
 
-        typeColumn.setCellValueFactory(new PropertyValueFactory<>("type"));
-        nameColumn.setCellValueFactory(new PropertyValueFactory<>("name"));
-        phoneColumn.setCellValueFactory(new PropertyValueFactory<>("phone"));
-        emailColumn.setCellValueFactory(new PropertyValueFactory<>("email"));
-        organizationColumn.setCellValueFactory(new PropertyValueFactory<>("organization"));
-        positionColumn.setCellValueFactory(new PropertyValueFactory<>("position"));
-        corpPhoneColumn.setCellValueFactory(new PropertyValueFactory<>("corpPhone"));
-        noteColumn.setCellValueFactory(new PropertyValueFactory<>("note"));
-        modifiedColumn.setCellValueFactory(cell ->
-                new ReadOnlyStringWrapper(formatModified(cell.getValue().getModified())));
-        refresh();
+        reload();
+    }
+
+    private static void bind(TableColumn<ContactDto, String> column, Function<ContactDto, String> getter) {
+        column.setCellValueFactory(cell -> {
+            String value = getter.apply(cell.getValue());
+            return new ReadOnlyStringWrapper(value == null ? "" : value);
+        });
     }
 
     private static String formatModified(long millis) {
-        return millis == Contact.UNKNOWN_MODIFIED ? NO_DATE : MODIFIED_FORMAT.format(Instant.ofEpochMilli(millis));
+        return millis == 0 ? NO_DATE : MODIFIED_FORMAT.format(Instant.ofEpochMilli(millis));
     }
 
-    private void refresh() {
-        contactsTable.getItems().setAll(contacts.autocomplete(""));
+    private void reload() {
+        String type = ALL_TYPES.equals(typeFilter.getValue()) ? null : typeFilter.getValue();
+        String organization = organizationFilter.getText();
+        String name = nameFilter.getText();
+
+        org.example.client.gui.Async.call(root, statusLabel, () -> api.findAll(type, organization, name), contacts -> {
+            contactsTable.getItems().setAll(contacts);
+            statusLabel.setText("Контактов: " + contacts.size());
+        });
+    }
+
+    @FXML
+    protected void onRefreshClick() {
+        reload();
+    }
+
+    @FXML
+    protected void onApplyFilterClick() {
+        reload();
+    }
+
+    @FXML
+    protected void onResetFilterClick() {
+        typeFilter.setValue(ALL_TYPES);
+        organizationFilter.clear();
+        nameFilter.clear();
+        reload();
     }
 
     @FXML
     protected void onAddClick(ActionEvent event) {
-        try {
-            Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            Contact newContact = ContactDialog.show(mainStage, "Добавление контакта", null);
-            if (newContact != null) {
-                contacts.add(newContact);
-                refresh();
-            }
-        } catch (IOException e) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Ошибка");
-            alert.setContentText(e.getMessage());
-            alert.showAndWait();
+        ContactDto contact = org.example.client.gui.ContactDialog.show(windowOf(event), "Добавление контакта", null);
+        if (contact == null) {
+            return;
         }
+        org.example.client.gui.Async.call(root, statusLabel, () -> api.create(contact), created -> reload());
     }
 
     @FXML
     protected void onEditClick(ActionEvent event) {
-        Contact selectedContact = contactsTable.getSelectionModel().getSelectedItem();
-
-        if (selectedContact == null) {
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("Предупреждение");
-            alert.setHeaderText(null);
-            alert.setContentText("Выберите контакт из таблицы для редактирования.");
-            alert.showAndWait();
+        ContactDto selected = contactsTable.getSelectionModel().getSelectedItem();
+        if (!ContactTypes.isEditable(selected)) {
             return;
         }
-
-        if (!(selectedContact instanceof Editable)) {
-            Alert alert = new Alert(Alert.AlertType.WARNING);
-            alert.setTitle("Ограничение доступа");
-            alert.setHeaderText(null);
-            alert.setContentText("Экстренные контакты (EmergencyContact) недоступны для редактирования.");
-            alert.showAndWait();
+        ContactDto updated = org.example.client.gui.ContactDialog.show(windowOf(event), "Редактирование контакта", selected);
+        if (updated == null) {
             return;
         }
-
-        try {
-            Stage mainStage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-            Contact updatedContact = ContactDialog.show(mainStage, "Редактирование контакта", selectedContact);
-            if (updatedContact != null) {
-                contacts.removeByName(selectedContact.getName());
-                contacts.add(updatedContact);
-                refresh();
-            }
-        } catch (IOException e) {
-            Alert alert = new Alert(Alert.AlertType.ERROR);
-            alert.setTitle("Ошибка");
-            alert.setContentText(e.getMessage());
-            alert.showAndWait();
-        }
+        org.example.client.gui.Async.call(root, statusLabel, () -> api.update(selected.name(), updated), result -> reload());
     }
 
     @FXML
-    protected void onSaveClick(ActionEvent event) {
-        FileChooser fileChooser = new FileChooser();
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        File selectedFile = fileChooser.showSaveDialog(stage);
-
-        if (selectedFile != null) {
-            try {
-                CSVWriter writer = new CSVWriter();
-                writer.save(contactsTable.getItems(), selectedFile.toPath());
-                Alert alert = new Alert(Alert.AlertType.INFORMATION, "Файл успешно сохранён!");
-                alert.showAndWait();
-            } catch (IOException e) {
-                Alert alert = new Alert(Alert.AlertType.ERROR, e.getMessage());
-                alert.showAndWait();
-            }
+    protected void onDeleteClick() {
+        ContactDto selected = contactsTable.getSelectionModel().getSelectedItem();
+        if (selected == null) {
+            return;
         }
+        Alert confirm = new Alert(Alert.AlertType.CONFIRMATION,
+                "Удалить контакт «" + selected.name() + "»?", ButtonType.OK, ButtonType.CANCEL);
+        confirm.setHeaderText(null);
+        if (confirm.showAndWait().filter(button -> button == ButtonType.OK).isEmpty()) {
+            return;
+        }
+        org.example.client.gui.Async.callVoid(root, statusLabel, () -> api.delete(selected.name()), this::reload);
     }
 
     @FXML
     protected void onExportClick(ActionEvent event) {
-        int version = SerializationDialogs.chooseExportVersion(windowOf(event));
-        if (version == SerializationDialogs.CANCELLED) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Экспорт контактов");
+        chooser.getExtensionFilters().addAll(JSON_FILTER, BIN_FILTER);
+        File chosen = chooser.showSaveDialog(windowOf(event));
+        if (chosen == null) {
             return;
         }
-        Path file = SerializationDialogs.chooseExportFile(windowOf(event));
-        if (file == null) {
-            return;
-        }
-        ExportTask task = new ExportTask(file, contacts, version);
-        task.setOnSucceeded(e -> showInfo("Экспорт завершён",
-                "Сохранено контактов: " + task.getValue() + "\nВерсия формата: " + version + "\nФайл: " + file));
-        task.setOnFailed(e -> showError("Ошибка экспорта",
-                SerializationDialogs.messageOf(task.getException())));
-        runInBackground(task, "export");
+        Path file = withExtension(chosen.toPath(), chooser.getSelectedExtensionFilter());
+        String format = formatOf(file);
+
+        org.example.client.gui.Async.call(root, statusLabel, () -> {
+            byte[] content = api.export(format);
+            Files.write(file, content);
+            return content.length;
+        }, size -> showInfo("Экспорт завершён", "Файл: " + file + "\nРазмер: " + size + " байт"));
     }
 
     @FXML
     protected void onImportClick(ActionEvent event) {
-        Path file = SerializationDialogs.chooseImportFile(windowOf(event));
-        if (file == null) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Импорт контактов");
+        chooser.getExtensionFilters().addAll(ALL_FILTER, JSON_FILTER, BIN_FILTER);
+        File chosen = chooser.showOpenDialog(windowOf(event));
+        if (chosen == null) {
             return;
         }
-        ImportTask task = new ImportTask(file, contacts, SerializationDialogs::confirmMigration);
-        task.setOnSucceeded(e -> {
-            ImportTask.Result result = task.getValue();
-            if (!result.applied()) {
-                showInfo("Импорт отменён", "Файл версии " + result.fileVersion()
-                        + " не загружен, данные не изменены.");
-                return;
-            }
-            refresh();
-            showInfo("Импорт завершён", "Версия файла: " + result.fileVersion()
-                    + "\nЗагружено контактов: " + result.loaded());
-        });
-        task.setOnFailed(e -> SerializationDialogs.showImportError(task.getException()));
-        runInBackground(task, "import");
+        Path file = chosen.toPath();
+
+        org.example.client.gui.Async.call(root, statusLabel,
+                () -> api.importFile(file.getFileName().toString(), Files.readAllBytes(file)),
+                result -> {
+                    showInfo("Импорт завершён", "Версия файла: " + result.fileVersion()
+                            + "\nЗагружено контактов: " + result.loaded());
+                    reload();
+                });
+    }
+
+    @FXML
+    protected void onBackClick(ActionEvent event) throws IOException {
+        Parent main = FXMLLoader.load(Objects.requireNonNull(DataController.class.getResource("main-view.fxml")));
+        ((Node) event.getSource()).getScene().setRoot(main);
+    }
+
+    @FXML
+    private void onExitClick() {
+        Platform.exit();
     }
 
     private static Window windowOf(ActionEvent event) {
         return ((Node) event.getSource()).getScene().getWindow();
     }
 
-    private static void runInBackground(Task<?> task, String name) {
-        Thread thread = new Thread(task, name);
-        thread.setDaemon(true);
-        thread.start();
+    /** Диалог не везде сам дописывает расширение. */
+    private static Path withExtension(Path path, FileChooser.ExtensionFilter filter) {
+        String name = path.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (name.endsWith(".json") || name.endsWith(".bin")) {
+            return path;
+        }
+        return path.resolveSibling(path.getFileName() + (filter == BIN_FILTER ? ".bin" : ".json"));
+    }
+
+    private static String formatOf(Path file) {
+        return file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".bin") ? "bin" : "json";
     }
 
     private static void showInfo(String title, String text) {
@@ -206,29 +245,5 @@ public class DataController {
         alert.setHeaderText(null);
         alert.setContentText(text);
         alert.showAndWait();
-    }
-
-    private static void showError(String title, String text) {
-        Alert alert = new Alert(Alert.AlertType.ERROR);
-        alert.setTitle(title);
-        alert.setHeaderText(null);
-        alert.setContentText(text);
-        alert.showAndWait();
-    }
-
-    @FXML
-    protected void onBackClick(ActionEvent event) throws IOException {
-        Parent nextScreen = FXMLLoader.load(getClass().getResource("/org/example/gui/main-view.fxml"));
-        Stage stage = (Stage) ((Node) event.getSource()).getScene().getWindow();
-        stage.getScene().setRoot(nextScreen);
-    }
-
-    private static final DateTimeFormatter MODIFIED_FORMAT =
-            DateTimeFormatter.ofPattern("dd.MM.yyyy HH:mm").withZone(ZoneId.systemDefault());
-    private static final String NO_DATE = "—";
-
-    @FXML
-    private void onExitClick(ActionEvent event) {
-        System.exit(0);
     }
 }

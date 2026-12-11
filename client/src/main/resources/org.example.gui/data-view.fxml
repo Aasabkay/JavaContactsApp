@@ -25,6 +25,7 @@
       <Button layoutX="178.0" layoutY="284.0" onAction="#onSaveClick" text="Сохранить CSV" />
        <Button layoutX="300.0" layoutY="284.0" onAction="#onExportClick" text="Экспорт JSON/bin" />
        <Button layoutX="450.0" layoutY="284.0" onAction="#onImportClick" text="Импорт JSON/bin" />
+       <Button layoutX="600.0" layoutY="284.0" onAction="#onRefreshClick" text="Обновить" />
       <Button layoutX="5.0" layoutY="324.0" onAction="#onBackClick" text="Назад" />
       <Button layoutX="1100.0" layoutY="284.0" onAction="#onExitClick" text="Выход" />
    </children>

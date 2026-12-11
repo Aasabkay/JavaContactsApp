@@ -3,13 +3,15 @@ package org.example.gui;
 import javafx.concurrent.Task;
 import org.example.io.CSVLoader;
 import org.example.model.Contact;
-import org.example.structure.Tree;
+import org.example.service.ContactService;
 
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class CsvLoadTask extends Task<CsvLoadTask.Result> {
 
@@ -19,11 +21,11 @@ public class CsvLoadTask extends Task<CsvLoadTask.Result> {
     private static final int PROGRESS_STEP = 500;
 
     private final Path file;
-    private final Tree tree;
+    private final ContactService service;
 
-    public CsvLoadTask(Path file, Tree tree) {
+    public CsvLoadTask(Path file, ContactService service) {
         this.file = file;
-        this.tree = tree;
+        this.service = service;
     }
 
     @Override
@@ -32,11 +34,10 @@ public class CsvLoadTask extends Task<CsvLoadTask.Result> {
         long total = Math.max(1, countLines() - 1);
 
         CSVLoader parser = new CSVLoader();
-        int loaded = 0;
+        List<Contact> parsed = new ArrayList<>();
         int skipped = 0;
         long processed = 0;
 
-        tree.clear();
         try (BufferedReader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
             reader.readLine();
             String line;
@@ -47,8 +48,7 @@ public class CsvLoadTask extends Task<CsvLoadTask.Result> {
                     if (contact == null) {
                         skipped++;
                     } else {
-                        tree.add(contact);
-                        loaded++;
+                        parsed.add(contact);
                     }
                 }
                 if (processed % PROGRESS_STEP == 0 || processed == total) {
@@ -57,7 +57,12 @@ public class CsvLoadTask extends Task<CsvLoadTask.Result> {
                 }
             }
         }
-        return new Result(loaded, skipped);
+
+        if (!isCancelled()) {
+            updateMessage("Заполнение справочника...");
+            service.replaceAll(parsed.toArray(new Contact[0]));
+        }
+        return new Result(parsed.size(), skipped);
     }
 
     private long countLines() throws IOException {

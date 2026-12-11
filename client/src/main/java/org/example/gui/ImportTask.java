@@ -6,7 +6,7 @@ import org.example.io.CorruptedFileException;
 import org.example.io.Serializers;
 import org.example.migration.FormatVersions;
 import org.example.model.ContactBookData;
-import org.example.structure.Tree;
+import org.example.service.ContactService;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -15,6 +15,7 @@ import java.util.concurrent.ExecutionException;
 
 public class ImportTask extends Task<ImportTask.Result> {
 
+    /** @param applied false, если пользователь отказался от миграции и справочник не менялся */
     public record Result(int loaded, int fileVersion, boolean applied) {
     }
 
@@ -24,12 +25,12 @@ public class ImportTask extends Task<ImportTask.Result> {
     }
 
     private final Path file;
-    private final Tree tree;
+    private final ContactService service;
     private final MigrationPrompt prompt;
 
-    public ImportTask(Path file, Tree tree, MigrationPrompt prompt) {
+    public ImportTask(Path file, ContactService service, MigrationPrompt prompt) {
         this.file = file;
-        this.tree = tree;
+        this.service = service;
         this.prompt = prompt;
     }
 
@@ -50,7 +51,7 @@ public class ImportTask extends Task<ImportTask.Result> {
         }
 
         updateMessage("Заполнение справочника...");
-        data.fillBook(tree);
+        service.replaceAll(data.getContacts());
         return new Result(data.getContacts().length, fileVersion, true);
     }
 
